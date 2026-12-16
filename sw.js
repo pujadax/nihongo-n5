@@ -1,6 +1,6 @@
 // Service worker : l'app fonctionne hors ligne.
 // Pense à changer VERSION à chaque mise à jour pour que les iPhone récupèrent la nouvelle version.
-const VERSION = 'n5-v1.0.0';
+const VERSION = 'n5-v1.0.1';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/main.js', 'js/store.js', 'js/srs.js', 'js/text.js', 'js/tts.js', 'js/kana-input.js', 'js/numbers.js', 'js/exercises.js',

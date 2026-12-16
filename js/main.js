@@ -132,7 +132,7 @@ function runLesson(id) {
   const mistakes = [];
   const start = Date.now();
   let finished = false;
-  leaveGuard = () => finished || confirm('Quitter la leçon ? Ta progression dans cette leçon sera perdue.');
+  leaveGuard = () => true;
 
   app.innerHTML = `
   <div class="player">
@@ -568,6 +568,21 @@ function showSheet(inner) {
   requestAnimationFrame(() => el.classList.add('open'));
   return el;
 }
+// Boîte de dialogue intégrée (remplace confirm/alert)
+function ask(title, text, okLabel, cancel = true) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.className = 'sheet-wrap dialog';
+    el.innerHTML = `<div class="sheet"><h2>${esc(title)}</h2>${text ? `<p class="muted">${esc(text)}</p>` : ''}
+      <div class="col-btns"><button class="btn primary wide" data-r="1">${esc(okLabel)}</button>${cancel ? '<button class="btn ghost wide" data-r="0">Annuler</button>' : ''}</div></div>`;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-r]');
+      if (b || e.target === el) { el.remove(); resolve(!!b && b.dataset.r === '1'); }
+    });
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('open'));
+  });
+}
 function closeSheet() { $$('.sheet-wrap').forEach((x) => x.remove()); }
 
 // ---------- Progrès ----------
@@ -695,10 +710,10 @@ function viewSettings() {
   $('#imp').onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    try { importJSON(await f.text()); alert('Progression restaurée ✅'); location.hash = '#/'; } catch (err) { alert('Impossible d’importer ce fichier : ' + err.message); }
+    try { importJSON(await f.text()); await ask('Progression restaurée ✅', '', 'OK', false); location.hash = '#/'; } catch (err) { ask('Import impossible', 'Ce fichier n’est pas reconnu : ' + err.message, 'OK', false); }
   };
-  $('#reset').onclick = () => {
-    if (confirm('Effacer toute ta progression ? Cette action est irréversible.') && confirm('Vraiment tout effacer ?')) { resetAll(); location.hash = '#/'; }
+  $('#reset').onclick = async () => {
+    if (await ask('Tout effacer ?', 'Toute ta progression sur cet appareil sera supprimée. Cette action est irréversible.', 'Tout effacer')) { resetAll(); location.hash = '#/'; }
   };
 }
 
