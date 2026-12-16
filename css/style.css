@@ -297,3 +297,8 @@ table.mini td { padding: 3px 10px; border-bottom: 1px solid var(--line); }
 .confetti i { position: absolute; top: -10px; width: 8px; height: 14px; border-radius: 2px; animation: fall 2.2s ease-in forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } * { transition: none !important; animation: none !important; } }
+.placement { display: flex; flex-direction: column; gap: 2px; border-color: var(--accent); }
+.lesson.skip .dot { background: var(--accent-soft); color: var(--accent); font-size: 14px; }
+.tiers { list-style: none; padding: 0; margin: 0; }
+.tiers li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.tiers li:last-child { border: 0; }

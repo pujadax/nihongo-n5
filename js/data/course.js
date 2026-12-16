@@ -2,6 +2,7 @@ import { HIRA_ROWS, HIRA_DAKUTEN, HIRA_YOON, KATA_ROWS, KATA_DAKUTEN, KATA_YOON 
 import { KANJI } from './kanji.js';
 import { GRAMMAR } from './grammar.js';
 import { plain, kana } from '../text.js';
+import { SIGN_LESSONS, FONT_KANA } from './signs.js';
 
 // ---------------------------------------------------------------------------
 // Contenu des unités. Vocabulaire : [japonais, français, options]
@@ -266,6 +267,7 @@ function register(section) {
       l.items = l.vocab.map(([jp, fr, o = {}]) => {
         const id = vocabId(jp);
         if (!ITEMS[id]) ITEMS[id] = { id, kind: 'vocab', jp, fr, kana: kana(jp), plain: plain(jp), alt: o.alt || [], note: o.note || '', lesson: l.id };
+        if (o.sign) Object.assign(ITEMS[id], { sign: o.sign, brand: !!o.brand, signLesson: l.id }, o.note ? { note: o.note } : {}, l.kind === 'signs' ? { fr } : {});
         return id;
       });
     }
@@ -295,7 +297,19 @@ function register(section) {
 
 register(kanaSection('hira'));
 register(kanaSection('kata'));
-UNITS.forEach(register);
+register(UNITS[0]);
+// Section « Lire au Japon » : enseignes et polices
+register({
+  id: 'rue', title: 'Lire au Japon', sub: 'Enseignes, marques et polices de caractères variées',
+  lessons: [
+    ...SIGN_LESSONS.map((L) => ({
+      id: L.id, title: L.title, kind: 'signs', brand: !!L.brand,
+      vocab: L.signs.map(([text, jp, fr, scenes, o = {}]) => [jp, fr, { ...o, sign: { text, scenes }, brand: !!L.brand }]),
+    })),
+    { id: 'rue-4', title: 'Les kana dans tous leurs états', kind: 'fonts', items: FONT_KANA, grammar: ['k_fonts'] },
+  ],
+});
+UNITS.slice(1).forEach(register);
 register({
   id: 'b1', title: 'Bilan · Bloc 1', sub: 'Test façon JLPT sur les unités 1 à 3',
   lessons: [{ id: 'b1-test', title: 'Test du bloc 1', kind: 'test', units: ['u1', 'u2', 'u3'] }],
@@ -310,7 +324,7 @@ register({
 
 export const UPCOMING = [
   'Unité 4 · Lieux et existence (ここ・そこ, あります・います)',
-  'Unité 5 · Les verbes en -ます',
+  'Unité 5 · Manger et boire : les verbes en -ます, au restaurant',
   'Unité 6 · Le temps : jours, mois, hier, demain',
   'Unité 7 · Les adjectifs en -い et en -な',
   'Unités 8 à 25 · Forme en -て, envies, comparaisons, forme neutre…',

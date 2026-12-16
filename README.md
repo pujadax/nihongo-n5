@@ -7,7 +7,13 @@ Aucune dépendance, aucun serveur : des fichiers statiques, la progression reste
 ## Contenu de la version 1
 - Hiragana et katakana (base, ゛/゜, sons combinés, lecture de mots)
 - Unité 1 · Se présenter — Unité 2 · Ceci, cela — Unité 3 · Nombres, heure, prix
+- Lire au Japon : enseignes, menus, marques et kana dans 10 polices japonaises
 - 21 kanji, ~85 mots, 15 points de grammaire, test de bilan
+- Test de niveau adaptatif à l'entrée et « Tester mes acquis » par section
+
+Polices : Shippori Mincho, Yuji Syuku, Yusei Magic, Klee One, Zen Maru Gothic, Hachi Maru Pop,
+Dela Gothic One, DotGothic16, Reggae One, Potta One — SIL Open Font License, via Google Fonts,
+réduites aux caractères utilisés.
 
 ## Mettre en ligne (GitHub Pages)
 Settings → Pages → Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.

@@ -29,6 +29,14 @@ export function cardFromLesson(hadError, now = Date.now()) {
   };
 }
 
+// Carte validée par le test de niveau : révisions étalées sur plusieurs jours
+export function cardFromPlacement(spreadDays, now = Date.now()) {
+  return {
+    state: 'review', s: 4, d: initD(3), due: dueInDays(now, 1 + Math.floor(Math.random() * spreadDays)),
+    last: now, reps: 1, lapses: 0, created: now, placed: true,
+  };
+}
+
 // Calcule le résultat des 4 boutons pour une carte
 export function preview(c, now = Date.now()) {
   const out = {};

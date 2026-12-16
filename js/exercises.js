@@ -5,6 +5,8 @@ import { ruby, plain, kana, tokens, endPunct, normalize, esc, hasKanji } from '.
 import { state, knownKanji } from './store.js';
 import { ttsAvailable } from './tts.js';
 import * as N from './numbers.js';
+import { SECTIONS } from './data/course.js';
+import { signHtml, randomLook, kanaInFont, randomFancy, fontStyle, fontLabel } from './signs.js';
 
 export const shuffle = (a) => {
   a = [...a];
@@ -50,9 +52,9 @@ function poolFor(lesson, it) {
   return ids.map((id) => ITEMS[id]).filter((x) => x !== it);
 }
 
-function mcq({ q, prompt, audio, autoplay, answer, others, render, key, items, reveal, big, revealAudio }) {
+function mcq({ q, prompt, audio, autoplay, answer, others, render, key, items, reveal, big, revealAudio, optsCls }) {
   const opts = shuffle([answer, ...others]).map((x) => ({ key: key(x), html: render(x) }));
-  return { t: 'mcq', q, prompt, audio, autoplay, options: opts, answer: key(answer), items, reveal, big, revealAudio: revealAudio || audio };
+  return { t: 'mcq', q, prompt, audio, autoplay, options: opts, answer: key(answer), items, reveal, big, revealAudio: revealAudio || audio, optsCls };
 }
 
 // ---------- Exercices sur les kana ----------
@@ -210,7 +212,7 @@ function sentenceRound(sentences, max, pool) {
 
 // ---------- Nombres ----------
 function numberEx(kind, cfg = {}) {
-  const listen = ttsAvailable() && Math.random() < 0.35;
+  const listen = !cfg.noListen && ttsAvailable() && Math.random() < 0.35;
   if (kind === 'mix') kind = pick(['n', 't', 'p']);
   if (kind === 't') {
     const [h, m] = N.randomTime();
@@ -252,6 +254,99 @@ const introSteps = (its) => its.map((it) => ({ t: 'intro', item: it }));
 
 const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
 
+
+// ---------- Enseignes (Lire au Japon) ----------
+const signReveal = (it) => `<span class="jp">${jp(it.jp, 'always')}</span>${it.brand ? '' : ` <small class="muted jp">(${esc(it.kana)})</small>`} — ${esc(it.fr)}`;
+export const signEx = {
+  meaning: (it, L) => mcq({
+    q: it.brand ? 'Que lis-tu sur cette affiche ?' : 'Que signifie cette enseigne ?', prompt: `<div class="signbox">${signHtml(it)}</div>`,
+    answer: it, others: distractors(it.fr, poolFor(L, it).filter((x) => !!x.sign === true || !it.brand), (x) => x.fr), render: (x) => esc(x.fr), key: (x) => x.fr,
+    items: [it.id], reveal: signReveal(it), revealAudio: it.kana,
+  }),
+  reading: (it, L) => mcq({
+    q: 'Comment se lit cette enseigne ?', prompt: `<div class="signbox">${signHtml(it)}</div>`,
+    answer: it, others: distractors(it.kana, poolFor(L, it), (x) => x.kana), render: (x) => `<span class="jp">${esc(x.kana)}</span>`, key: (x) => x.kana,
+    items: [it.id], reveal: signReveal(it), revealAudio: it.kana,
+  }),
+  find: (it, L) => {
+    const others = distractors(it.sign.text, poolFor(L, it).filter((x) => x.sign), (x) => x.sign.text);
+    return mcq({
+      q: `Où est écrit « ${it.fr} » ?`, prompt: '', optsCls: 'signs',
+      answer: it, others, render: (x) => signHtml(x, randomLook(x), 's'), key: (x) => x.sign.text,
+      items: [it.id], reveal: signReveal(it), revealAudio: it.kana,
+    });
+  },
+  type: (it) => ({
+    t: 'type', q: it.brand ? 'Écris ce nom en kana' : 'Écris la lecture de cette enseigne', prompt: `<div class="signbox">${signHtml(it)}</div>`,
+    answers: [it.kana, ...it.alt].map(normalize), items: [it.id], reveal: signReveal(it), revealAudio: it.kana,
+    placeholder: 'tape en romaji : ça devient des kana',
+  }),
+};
+function signMatch(its) {
+  return {
+    t: 'match', q: 'Associe les paires',
+    pairs: its.map((it) => ({ key: it.id, l: `<span style="${fontStyle(randomLook(it).font)};font-size:22px">${esc(it.sign.text)}</span>`, r: esc(it.fr), audio: it.kana })),
+    items: its.map((x) => x.id),
+  };
+}
+
+// ---------- Kana dans des polices variées ----------
+const LOOKALIKE = {
+  'き': ['さ', 'ち', 'ま'], 'さ': ['き', 'ち', 'そ'], 'そ': ['ろ', 'る', 'て'], 'り': ['い', 'け', 'ら'], 'ふ': ['ぶ', 'ぷ', 'み'],
+  'ゆ': ['ぬ', 'よ', 'ね'], 'ら': ['ち', 'う', 'さ'], 'シ': ['ツ', 'ソ', 'ン'], 'ツ': ['シ', 'ソ', 'ン'], 'ソ': ['ン', 'ツ', 'シ'], 'ン': ['ソ', 'シ', 'ツ'],
+};
+export const fontEx = {
+  same: (it) => {
+    const f = randomFancy();
+    return mcq({
+      q: 'Quel est ce caractère ?', prompt: `<div>${kanaInFont(it.char, f)}</div><div class="small muted">police : ${esc(fontLabel(f))}</div>`,
+      answer: it.char, others: LOOKALIKE[it.char] || [], render: (x) => `<span class="jp">${esc(x)}</span>`, key: (x) => x,
+      items: [it.id], reveal: `${kanaInFont(it.char, f, 'big2')} = <span class="jp big2">${esc(it.char)}</span> <span class="romaji">${esc(it.romaji)}</span>`, big: true, revealAudio: it.char,
+    });
+  },
+  romaji: (it, L) => {
+    const f = randomFancy();
+    return mcq({
+      q: 'Comment se lit ce kana ?', prompt: `<div>${kanaInFont(it.char, f)}</div><div class="small muted">police : ${esc(fontLabel(f))}</div>`,
+      answer: it, others: distractors(it.romaji, (LOOKALIKE[it.char] || []).map((c) => Object.values(ITEMS).find((x) => x.char === c)).filter(Boolean), (x) => x.romaji),
+      render: (x) => esc(x.romaji), key: (x) => x.romaji, items: [it.id], reveal: itemReveal(it), revealAudio: it.char,
+    });
+  },
+};
+
+// ---------- Test de niveau : questions d'un palier ----------
+export function buildTier(secId, n = 10) {
+  const S = SECTIONS.find((x) => x.id === secId);
+  const ls = S.lessons.filter((l) => !['review', 'test'].includes(l.kind));
+  const L = S.lessons[S.lessons.length - 1];
+  const items = [...new Set(ls.flatMap((l) => l.items))].map((id) => ITEMS[id]);
+  const sents = ls.flatMap((l) => l.sentences);
+  let qs = [];
+  if (S.kanaSection) {
+    const kana = items.filter((x) => x.kind === 'kana');
+    const basic = kana.filter((x) => x.char.length === 1 && x.lesson && !/-(dk|yo)$/.test(x.lesson));
+    const dk = kana.filter((x) => /-dk$/.test(x.lesson)), yo = kana.filter((x) => /-yo$/.test(x.lesson));
+    const words = items.filter((x) => x.kind === 'vocab');
+    qs = [
+      ...shuffle(basic).slice(0, 4).map((it, i) => (i % 2 ? kanaEx.fromRomaji(it, L) : kanaEx.toRomaji(it, L))),
+      ...shuffle(basic).slice(0, 1).map((it) => kanaEx.type(it)),
+      ...shuffle(dk).slice(0, 2).map((it) => kanaEx.toRomaji(it, L)),
+      ...shuffle(yo).slice(0, 1).map((it) => kanaEx.toRomaji(it, L)),
+      ...shuffle(words).slice(0, 2).map((it, i) => (i ? vocabEx.type(it) : vocabEx.meaning(it, L))),
+    ];
+  } else {
+    const vocab = items.filter((x) => x.kind === 'vocab'), kanji = items.filter((x) => x.kind === 'kanji');
+    qs = [
+      ...shuffle(vocab).slice(0, 4).map((it, i) => [vocabEx.meaning, vocabEx.produce, vocabEx.produce, vocabEx.meaning][i](it, L)),
+      ...shuffle(kanji).slice(0, 2).map((it, i) => (i ? kanjiEx.reading(it, L) : kanjiEx.meaning(it, L))),
+      ...shuffle(sents).slice(0, 3).map((s, i) => sentenceEx(s, i === 1 && tokens(s.jp).some((t) => PARTICLES.includes(t)) ? 'particle' : 'meaning', sents)),
+      ...(S.lessons.some((l) => l.numbers) ? [numberEx(pick(['t', 'p']), { noListen: true })] : shuffle(vocab).slice(0, 1).map((it) => vocabEx.type(it))),
+    ];
+  }
+  // Pas d'audio automatique dans le test : tout doit être faisable sans le son
+  return qs.slice(0, n).map((q) => ({ ...q, autoplay: false }));
+}
+
 // ---------- Construction d'une leçon ----------
 export function buildLesson(lessonId) {
   const L = LESSONS[lessonId];
@@ -279,6 +374,16 @@ export function buildLesson(lessonId) {
     const r2 = shuffle(its).map((it) => (Math.random() < 0.5 ? kanjiEx.fromMeaning(it, L) : kanjiEx.reading(it, L)));
     const r3 = shuffle(its).slice(0, 3).map((it) => (Math.random() < 0.5 ? kanjiEx.reading(it, L) : kanjiEx.type(it)));
     exs = [...r1, ...m, ...r2, ...r3];
+  } else if (L.kind === 'signs') {
+    steps.push(...its.map((it) => ({ t: 'intro', item: it })));
+    const r1 = shuffle(its).map((it) => signEx.meaning(it, L));
+    const m = [signMatch(shuffle(its).slice(0, 5))];
+    const r2 = shuffle(its).slice(0, 6).map((it) => (it.brand || Math.random() < 0.5 ? signEx.find(it, L) : signEx.reading(it, L)));
+    const r3 = shuffle(its).slice(0, 3).map((it) => signEx.type(it));
+    exs = [...r1, ...m, ...r2, ...r3];
+  } else if (L.kind === 'fonts') {
+    steps.push(...grammarSteps(L), { t: 'fonttable', items: its });
+    exs = [...shuffle(its).map((it) => fontEx.same(it)), ...shuffle(its).slice(0, 6).map((it) => fontEx.romaji(it, L))];
   } else if (L.kind === 'numbers') {
     steps.push(...grammarSteps(L));
     exs = numberRound(L.numbers);

@@ -2,11 +2,12 @@ import { SECTIONS, LESSONS, ORDER, ITEMS, UPCOMING, UNIT_GRAMMAR } from './data/
 import { GRID_BASIC } from './data/kana.js';
 import { N5_KANJI, N5_VOCAB_TARGET, N5_GRAMMAR_TARGET } from './data/kanji.js';
 import { state, save, logActivity, today, streak, bestStreak, dueCards, cardIds, itemOfCard, itemLevel, exportJSON, importJSON, resetAll, dayKey } from './store.js';
-import { preview, cardFromLesson, fmtInterval, level, LEVELS, DAY, dayStart } from './srs.js';
-import { buildLesson, retryOf, jp, sentenceHtml, itemReveal, itemAudio, shuffle } from './exercises.js';
+import { preview, cardFromLesson, cardFromPlacement, fmtInterval, level, LEVELS, DAY, dayStart } from './srs.js';
+import { buildLesson, buildTier, retryOf, jp, sentenceHtml, itemReveal, itemAudio, shuffle } from './exercises.js';
 import { esc, plain, kana, normalize, hasKanji } from './text.js';
 import { toKana, attachKanaInput } from './kana-input.js';
 import { speak, ttsAvailable, voiceName } from './tts.js';
+import { signHtml, randomLook, variantsHtml, kanaInFont, FANCY } from './signs.js';
 
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
@@ -47,9 +48,10 @@ function route() {
   const [, name = '', arg] = location.hash.split('/');
   closeSheet();
   window.scrollTo(0, 0);
-  const full = name === 'lecon' || name === 'revision';
+  const full = name === 'lecon' || name === 'revision' || name === 'niveau';
   document.body.classList.toggle('fullscreen', full);
   renderTabs(name || 'parcours');
+  if (name === 'niveau') return runPlacement(arg);
   if (name === 'lecon' && LESSONS[decodeURIComponent(arg)]) return runLesson(decodeURIComponent(arg));
   if (name === 'revision') return runReview();
   if (name === 'lexique') return viewLexicon(arg || 'kana');
@@ -99,6 +101,7 @@ function viewHome() {
     <a class="btn ${due ? 'primary' : 'ghost'}" href="#/revision">Réviser <span class="pill">${due}</span></a>
     ${next ? `<a class="btn ${due ? 'ghost' : 'primary'}" href="#/lecon/${next}">Leçon suivante<small>${esc(LESSONS[next].title)}</small></a>` : ''}
   </div>
+  ${!Object.keys(state.lessons).length ? `<a class="card placement" href="#/niveau"><b>🎯 Tu as déjà des bases ?</b><span class="small muted">Fais le test de niveau (5 à 10 min) pour commencer au bon endroit.</span></a>` : ''}
   ${due >= 50 ? '<p class="hint">💡 Beaucoup de révisions en attente : fais-les avant d’apprendre de nouvelles choses, sinon elles vont s’accumuler.</p>' : ''}`;
   for (const s of SECTIONS) {
     const n = s.lessons.filter((l) => state.lessons[l.id]?.done).length;
@@ -106,7 +109,7 @@ function viewHome() {
     const hasNext = s.lessons.some((l) => l.id === next);
     html += `<details class="section" ${complete && !hasNext ? '' : 'open'}>
       <summary><div><b>${esc(s.title)}</b><small>${esc(s.sub)}</small></div><span class="count ${complete ? 'good' : ''}">${n}/${s.lessons.length}</span></summary>
-      <div class="lessons">${s.lessons.map((l, i) => {
+      <div class="lessons">${!complete && TIERS.includes(s.id) ? `<a class="lesson skip" href="#/niveau/${s.id}"><span class="dot">⏩</span><span class="lt"><span>Tester mes acquis</span><small>Valide toute la section si tu la connais déjà</small></span></a>` : ''}${s.lessons.map((l, i) => {
         const done = state.lessons[l.id]?.done;
         return `<a class="lesson ${done ? 'done' : ''} ${l.id === next ? 'current' : ''}" href="#/lecon/${l.id}">
           <span class="dot">${done ? '✓' : i + 1}</span>
@@ -202,6 +205,13 @@ function runLesson(id) {
           ${it.mn ? `<p class="mn">💡 ${esc(it.mn)}</p>` : ''}`;
       } else if (it.kind === 'kanji') {
         h += kanjiCard(it);
+      } else if (L.kind === 'signs' && it.sign) {
+        const look = randomLook(it);
+        h += `<div class="signbox">${signHtml(it, look, 'l')}</div>
+          <div class="jp muted">${hasKanji(it.jp) ? jp(it.jp, 'always') + ' · ' + esc(it.kana) : esc(it.kana)}</div>
+          <div class="fr big">${esc(it.fr)}</div>
+          <p class="small muted">Le même mot dans d’autres styles :</p><div class="variants">${variantsHtml(it, look.font)}</div>
+          ${it.note ? `<p class="mn">💡 ${esc(it.note)}</p>` : ''}`;
       } else {
         h += `<div class="jp word">${jp(it.jp, 'always')}</div>
           ${hasKanji(it.jp) ? `<div class="jp muted">${esc(it.kana)}</div>` : ''}
@@ -218,6 +228,12 @@ function runLesson(id) {
         ${g.ex ? `<div class="examples">${g.ex.map(([j, f]) => `<div class="ex"><div><div class="jp">${sentenceHtml(j, 'always')}</div><div class="muted">${esc(f)}</div></div>${sayBtn(plain(j))}</div>`).join('')}</div>` : ''}</div>`;
       setMain('J’ai compris', true, () => advance(true));
     },
+    fonttable(step) {
+      const fonts = ['sys', ...FANCY.slice(0, 5)];
+      body.innerHTML = `<div class="intro"><p class="kicker">Observe</p><p class="muted">Chaque ligne montre le même caractère dans six polices différentes.</p>
+        ${step.items.map((it) => `<div class="small muted">${esc(it.char)} · ${esc(it.romaji)}</div><div class="fontrow">${fonts.map((f) => kanaInFont(it.char, f, '')).join('')}</div>`).join('')}</div>`;
+      setMain('Continuer', true, () => advance(true));
+    },
     table(step) {
       body.innerHTML = `<div class="intro"><p class="kicker">Nouveaux kana</p><p class="muted">Touche un signe pour l’écouter.</p>
         <div class="ktable">${step.items.map((it) => `<button class="kcell" data-say="${esc(it.char)}"><span class="jp">${esc(it.char)}</span><small>${esc(it.romaji)}</small></button>`).join('')}</div></div>`;
@@ -226,7 +242,7 @@ function runLesson(id) {
     mcq(step) {
       body.innerHTML = `<p class="q">${esc(step.q)}</p>
         <div class="prompt">${step.prompt || ''}${step.audio ? sayBtn(step.audio, step.prompt ? '' : 'huge-say') : ''}</div>
-        <div class="options ${step.big ? 'big' : ''}">${step.options.map((o, i) => `<button class="opt" data-k="${esc(o.key)}"><span class="n">${i + 1}</span>${o.html}</button>`).join('')}</div>`;
+        <div class="options ${step.big ? 'big' : ''} ${step.optsCls || ''}">${step.options.map((o, i) => `<button class="opt" data-k="${esc(o.key)}"><span class="n">${i + 1}</span>${o.html}</button>`).join('')}</div>`;
       if (step.autoplay && step.audio) setTimeout(() => speak(step.audio), 200);
       let sel = null;
       const opts = $$('.opt', body);
@@ -471,6 +487,10 @@ function faces(cid, it) {
     ask: 'Que signifie ce kanji ? Comment se lit-il ?', front: `<div class="jp giant">${esc(it.char)}</div>`, audio: null,
     back: kanjiCard(it).replace(/^<div class="jp giant">.*?<\/div>/, ''),
   };
+  if (it.sign && it.signLesson && cid.endsWith('#r')) return {
+    ask: it.brand ? 'Que lis-tu sur cette affiche ?' : 'Que signifie cette enseigne ?', front: `<div class="signbox">${signHtml(it)}</div>`, audio: it.kana,
+    back: `<div class="jp muted">${hasKanji(it.jp) ? jp(it.jp, 'always') + ' · ' + esc(it.kana) : esc(it.kana)}</div><div class="fr big">${esc(it.fr)}</div>${it.note ? `<p class="mn">💡 ${esc(it.note)}</p>` : ''}${sayBtn(it.kana, 'big')}`,
+  };
   const bothBack = `<div class="jp word">${jp(it.jp, 'always')}</div>${hasKanji(it.jp) ? `<div class="jp muted">${esc(it.kana)}</div>` : ''}
     <div class="fr big">${esc(it.fr)}</div>${it.note ? `<p class="mn">💡 ${esc(it.note)}</p>` : ''}${sayBtn(it.kana, 'big')}`;
   if (cid.endsWith('#p')) return {
@@ -500,6 +520,109 @@ function viewNoReview() {
     <p class="muted">${n ? `Prochaines révisions : ${nextDueText()}.` : 'Termine une leçon : ses mots et ses signes arriveront ici, et l’app te les fera revoir au bon moment.'}</p>
     ${next ? `<a class="btn primary" href="#/lecon/${next}">Leçon suivante<small>${esc(LESSONS[next].title)}</small></a>` : ''}</div>
     ${n ? forecastHtml() : ''}`;
+}
+
+// ---------- Test de niveau ----------
+const TIERS = ['hira', 'kata', 'u1', 'u2', 'u3'];
+const TIER_NAMES = { hira: 'Hiragana', kata: 'Katakana', u1: 'Unité 1 · Se présenter', u2: 'Unité 2 · Ceci, cela', u3: 'Unité 3 · Nombres, heure, prix' };
+const PASS = 0.75;
+
+function runPlacement(only) {
+  const single = TIERS.includes(only);
+  const tiers = single ? [only] : TIERS;
+  const results = []; // { id, score, total, wrong:Set }
+  let ti = 0, qs = [], qi = 0, correct = 0, wrong = new Set();
+  leaveGuard = () => true;
+
+  function startTier() {
+    qs = buildTier(tiers[ti], single ? 12 : 10);
+    qi = 0; correct = 0; wrong = new Set();
+    show();
+  }
+
+  function frame(inner, foot) {
+    app.innerHTML = `<div class="player">
+      <div class="ptop"><button class="icon" id="quit" aria-label="Quitter">${I.close}</button><div class="bar big"><i style="width:${(qi / qs.length) * 100}%"></i></div></div>
+      <div class="pbody"><p class="kicker">${single ? 'Tester mes acquis' : `Test de niveau · palier ${ti + 1}/${tiers.length}`} · ${esc(TIER_NAMES[tiers[ti]])}</p>${inner}</div>
+      <div class="pfoot">${foot}</div></div>`;
+    $('#quit').onclick = async () => { if (await ask('Arrêter le test ?', 'Les paliers déjà réussis seront quand même validés.', 'Arrêter')) finish(true); };
+  }
+
+  function show() {
+    if (qi >= qs.length) return endTier();
+    const q = qs[qi];
+    const btns = `<div class="row gap"><button class="btn ghost" id="idk" style="flex:1">Je ne sais pas</button><button class="btn primary" id="ok" style="flex:1.4" disabled>Valider</button></div>`;
+    if (q.t === 'mcq') {
+      frame(`<p class="q">${esc(q.q)}</p><div class="prompt">${q.prompt || ''}${q.audio ? sayBtn(q.audio) : ''}</div>
+        <div class="options ${q.big ? 'big' : ''} ${q.optsCls || ''}">${q.options.map((o) => `<button class="opt" data-k="${esc(o.key)}">${o.html}</button>`).join('')}</div>`, btns);
+      let sel = null;
+      $$('.opt').forEach((b) => (b.onclick = () => { $$('.opt').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); sel = b.dataset.k; $('#ok').disabled = false; }));
+      $('#ok').onclick = () => answer(sel === q.answer);
+    } else {
+      frame(`<p class="q">${esc(q.q)}</p><div class="prompt">${q.prompt || ''}</div>
+        <input class="answer jp" id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.placeholder || '')}">`, btns);
+      const inp = $('#ans');
+      if (!q.romajiMode) attachKanaInput(inp);
+      inp.addEventListener('input', () => ($('#ok').disabled = !inp.value.trim()));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && inp.value.trim()) $('#ok').click(); });
+      $('#ok').onclick = () => {
+        const v = inp.value.trim();
+        answer(q.answers.includes(normalize(toKana(v, true))) || (q.romaji || []).includes(v.toLowerCase()));
+      };
+    }
+    $('#idk').onclick = () => answer(false);
+  }
+
+  function answer(ok) {
+    const q = qs[qi];
+    if (ok) correct++; else (q.items || []).forEach((i) => wrong.add(i));
+    qi++;
+    show();
+  }
+
+  function endTier() {
+    const r = { id: tiers[ti], score: correct, total: qs.length, wrong };
+    results.push(r);
+    const passed = correct / qs.length >= PASS;
+    if (passed && ti + 1 < tiers.length) {
+      app.innerHTML = `<div class="done-screen"><div class="trophy">✅</div><h1>Palier réussi</h1>
+        <p class="muted">${esc(TIER_NAMES[r.id])} : ${r.score}/${r.total}</p>
+        <p>Prochain palier : <b>${esc(TIER_NAMES[tiers[ti + 1]])}</b></p>
+        <div class="col-btns"><button class="btn primary wide" id="nexttier">Continuer</button><button class="btn ghost wide" id="stop">M’arrêter là</button></div></div>`;
+      $('#nexttier').onclick = () => { ti++; startTier(); };
+      $('#stop').onclick = () => finish(false);
+    } else finish(false);
+  }
+
+  function finish(aborted) {
+    if (aborted && qi < qs.length) { /* palier en cours non compté */ }
+    const passed = results.filter((r) => r.score / r.total >= (single ? 0.8 : PASS));
+    const now = Date.now();
+    let total = 0;
+    const toAdd = new Map(); // carte -> erreur pendant le test
+    for (const r of passed) {
+      const S = SECTIONS.find((x) => x.id === r.id);
+      for (const l of S.lessons) {
+        if (l.kind === 'test') continue;
+        const rec = (state.lessons[l.id] ||= { count: 0 });
+        if (!rec.done) Object.assign(rec, { done: true, placed: true, last: now });
+        for (const id of l.items) for (const cid of cardIds(ITEMS[id])) if (!state.cards[cid]) toAdd.set(cid, r.wrong.has(id));
+      }
+    }
+    const spread = Math.min(21, Math.max(3, Math.ceil(toAdd.size / 25)));
+    for (const [cid, err] of toAdd) { state.cards[cid] = err ? cardFromLesson(true, now) : cardFromPlacement(spread, now); total++; }
+    if (results.length) logActivity({ xp: 10 });
+    else save();
+    leaveGuard = null;
+    const nx = nextLesson();
+    app.innerHTML = `<div class="done-screen"><div class="trophy">🎯</div><h1>${single ? (passed.length ? 'Section validée' : 'Pas encore validée') : 'Résultat du test'}</h1>
+      <div class="card"><ul class="tiers">${results.map((r) => `<li><span>${esc(TIER_NAMES[r.id])}</span><b class="${r.score / r.total >= (single ? 0.8 : PASS) ? 'good' : 'muted'}">${r.score}/${r.total} ${r.score / r.total >= (single ? 0.8 : PASS) ? '✓' : ''}</b></li>`).join('') || '<li>Aucun palier terminé.</li>'}</ul></div>
+      ${passed.length ? `<p class="card small">✅ ${passed.length > 1 ? 'Ces sections sont validées' : 'Cette section est validée'}. <b>${total}</b> carte${total > 1 ? 's' : ''} entre${total > 1 ? 'nt' : ''} dans tes révisions, étalée${total > 1 ? 's' : ''} sur ${spread} jours : si tu les connais vraiment, ils s’espaceront vite ; sinon, les révisions repéreront les trous.</p>` : `<p class="card small">${single ? 'Il faut 80 % de bonnes réponses pour valider la section. Pas de souci : les leçons sont faites pour ça !' : 'Pas de souci : on commence au début, à ton rythme.'}</p>`}
+      ${nx ? `<p>Ton point de départ : <b>${esc(LESSONS[nx].title)}</b></p>` : ''}
+      <div class="col-btns">${nx ? `<a class="btn primary wide" href="#/lecon/${nx}">Commencer<small>${esc(LESSONS[nx].title)}</small></a>` : ''}<a class="btn ghost wide" href="#/">Voir le parcours</a></div></div>`;
+  }
+
+  startTier();
 }
 
 // ---------- Lexique ----------
@@ -589,7 +712,7 @@ function closeSheet() { $$('.sheet-wrap').forEach((x) => x.remove()); }
 function coverage() {
   const items = Object.values(ITEMS);
   const kana = items.filter((x) => x.kind === 'kana');
-  const vocab = items.filter((x) => x.kind === 'vocab');
+  const vocab = items.filter((x) => x.kind === 'vocab' && !x.brand);
   const seenK = new Set(), acqK = new Set();
   for (const it of items) {
     const lv = itemLevel(it);
@@ -696,8 +819,9 @@ function viewSettings() {
     <li><b>Ne reste pas sur l’app seule :</b> écoute et lis du japonais simple chaque semaine.</li></ul>
     <p class="small"><b>Ressources gratuites :</b> NHK News Web Easy (actualités simplifiées), les livres gradués de Tadoku (niveau 0-1), le dictionnaire Jisho.org.</p>
   </section>
+  <section class="card"><b>Test de niveau</b><p class="small muted">Valide d’un coup ce que tu connais déjà, pour reprendre au bon endroit.</p><a class="btn ghost" href="#/niveau">Faire le test de niveau</a></section>
   <section class="card danger"><b>Zone sensible</b><p class="small muted">Efface toute ta progression sur cet appareil.</p><button class="btn bad" id="reset">Tout réinitialiser</button></section>
-  <p class="center small muted">日本語 N5 · version 1.0</p>`;
+  <p class="center small muted">日本語 N5 · version 1.1</p>`;
   $('#furi').value = s.furigana;
   $('#goal').value = String(s.goal);
   $('#furi').onchange = (e) => { s.furigana = e.target.value; save(); };
@@ -745,7 +869,9 @@ function showOnboarding() {
     </div>
     <p class="small muted">Le secret : 15 à 30 minutes <b>chaque jour</b>. Révisions d’abord, nouvelle leçon ensuite.</p>
     ${standalone ? '' : '<p class="small card">📲 Pour installer l’app : dans Safari, touche <b>Partager</b> puis <b>« Sur l’écran d’accueil »</b>.</p>'}
-    <button class="btn primary wide" id="gogo">C’est parti</button></div>`);
+    <div class="col-btns"><button class="btn primary wide" id="gogo">Je débute : c’est parti</button>
+    <button class="btn ghost wide" id="lvl">J’ai déjà des bases : test de niveau</button></div></div>`);
+  $('#lvl', el).onclick = () => { state.onboarded = true; save(); closeSheet(); location.hash = '#/niveau'; };
   $('#gogo', el).onclick = () => { state.onboarded = true; save(); closeSheet(); };
 }
 

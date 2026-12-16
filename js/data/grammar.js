@@ -47,6 +47,20 @@ export const GRAMMAR = {
 <p>Attention aux paires piégeuses : <b>シ / ツ</b> et <b>ソ / ン</b>. Pour シ et ン, le dernier trait <b>monte</b>. Pour ツ et ソ, il <b>descend</b>.</p>`,
   },
 
+  k_fonts: {
+    title: 'Un même kana, plusieurs visages',
+    html: `<p>Comme en français, la forme des lettres change selon la police : manuscrite, au pinceau, « mincho » (avec empattements, celle des livres)…</p>
+<p>Certains kana changent beaucoup. En écriture manuscrite et dans beaucoup de polices :</p>
+<ul>
+<li><b>き</b> et <b>さ</b> : le dernier trait est souvent <b>détaché</b> (き s’écrit alors un peu comme « ｷ » + « し »).</li>
+<li><b>そ</b> a deux formes : d’un seul trait en zigzag, ou avec le petit trait du haut séparé.</li>
+<li><b>り</b> s’écrit souvent d’un seul trait, comme un « J » avec une virgule.</li>
+<li><b>ふ</b> ressemble parfois à un petit visage, ses quatre traits très espacés.</li>
+<li><b>ゆ</b> et <b>ら</b> varient aussi beaucoup.</li>
+</ul>
+<p>Pour <b>シ / ツ</b> et <b>ソ / ン</b>, c’est encore plus piégeux à la main : regarde la <b>direction</b> du long trait plutôt que la position des petits traits.</p>`,
+  },
+
   // ---------- Unité 1 ----------
   g1_greet: {
     title: 'Les salutations',

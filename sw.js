@@ -1,10 +1,11 @@
 // Service worker : l'app fonctionne hors ligne.
 // Pense à changer VERSION à chaque mise à jour pour que les iPhone récupèrent la nouvelle version.
-const VERSION = 'n5-v1.0.1';
+const VERSION = 'n5-v1.1.0';
 const ASSETS = [
-  './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/main.js', 'js/store.js', 'js/srs.js', 'js/text.js', 'js/tts.js', 'js/kana-input.js', 'js/numbers.js', 'js/exercises.js',
-  'js/data/course.js', 'js/data/kana.js', 'js/data/kanji.js', 'js/data/grammar.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/fonts.css',
+  'js/main.js', 'js/store.js', 'js/srs.js', 'js/text.js', 'js/tts.js', 'js/kana-input.js', 'js/numbers.js', 'js/exercises.js', 'js/signs.js',
+  'js/data/course.js', 'js/data/kana.js', 'js/data/kanji.js', 'js/data/grammar.js', 'js/data/signs.js',
+  ...['min', 'brush', 'marker', 'pen', 'round', 'pop', 'heavy', 'pixel', 'reggae', 'potta'].map((f) => `fonts/${f}.woff2`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

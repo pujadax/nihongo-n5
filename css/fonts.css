@@ -1,0 +1,45 @@
+/* Polices japonaises libres (SIL Open Font License), réduites aux caractères utilisés */
+@font-face { font-family: "N5 Mincho"; src: url(../fonts/min.woff2) format('woff2'); font-weight: 700; font-display: swap; } /* Shippori Mincho */
+@font-face { font-family: "N5 Brush"; src: url(../fonts/brush.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* Yuji Syuku */
+@font-face { font-family: "N5 Marker"; src: url(../fonts/marker.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* Yusei Magic */
+@font-face { font-family: "N5 Pen"; src: url(../fonts/pen.woff2) format('woff2'); font-weight: 600; font-display: swap; } /* Klee One */
+@font-face { font-family: "N5 Round"; src: url(../fonts/round.woff2) format('woff2'); font-weight: 700; font-display: swap; } /* Zen Maru Gothic */
+@font-face { font-family: "N5 Pop"; src: url(../fonts/pop.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* Hachi Maru Pop */
+@font-face { font-family: "N5 Heavy"; src: url(../fonts/heavy.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* Dela Gothic One */
+@font-face { font-family: "N5 Pixel"; src: url(../fonts/pixel.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* DotGothic16 */
+@font-face { font-family: "N5 Reggae"; src: url(../fonts/reggae.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* Reggae One */
+@font-face { font-family: "N5 Potta"; src: url(../fonts/potta.woff2) format('woff2'); font-weight: 400; font-display: swap; } /* Potta One */
+
+/* ---------- Enseignes ---------- */
+.sign { display: inline-flex; align-items: center; justify-content: center; line-height: 1.15; max-width: 100%; padding: .35em .7em; border-radius: 8px; white-space: nowrap; }
+.sign.v { writing-mode: vertical-rl; padding: .6em .35em; }
+.signbox { display: flex; justify-content: center; align-items: center; min-height: 150px; margin: 6px 0 14px; }
+.s-station { background: #fff; color: #1b1b1b; border-top: 12px solid #1f4e9c; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: .35em 1em .4em; }
+.s-exit { background: #16904c; color: #fff; border-radius: 6px; box-shadow: inset 0 0 0 4px #fff, 0 2px 8px rgba(0,0,0,.2); padding: .35em 1em; }
+.s-exit span::after { content: " ➜"; font-family: var(--jp); }
+.s-door { background: linear-gradient(135deg, #e6f1f7, #c9dde9); border: 6px solid #8b9aa3; border-radius: 6px; padding: .5em; }
+.s-door span { color: #c8312b; border: .09em solid #c8312b; border-radius: 999px; padding: .12em .32em; min-width: 1.5em; text-align: center; }
+.s-wcm, .s-wcf { color: #fff; border-radius: 10px; width: 1.9em; height: 1.9em; padding: 0; }
+.s-wcm { background: #1d5fc4; }
+.s-wcf { background: #d8394a; }
+.s-ban { background: #fff; color: #c8231b; border: .09em solid #c8231b; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); padding: .3em .8em; }
+.s-wood { background: linear-gradient(90deg, #8a5527, #b27a43 30%, #9b6432 60%, #b27a43 85%, #84501f); color: #231105; border: 5px solid #4d2a10; border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.s-noren { background: #1d2a4d; color: #f5f1e8; border-radius: 0 0 4px 4px; border-top: 8px solid #6b4423; padding: .6em .5em 1.4em; background-image: linear-gradient(to right, transparent calc(50% - 2px), var(--bg) calc(50% - 2px), var(--bg) calc(50% + 2px), transparent calc(50% + 2px)); background-size: 100% 35%; background-position: bottom; background-repeat: no-repeat; }
+.s-neon { background: #140d22; color: #fff; border: 2px solid #ff4fa3; border-radius: 14px; text-shadow: 0 0 6px #ff4fa3, 0 0 14px #ff4fa3; box-shadow: 0 0 14px rgba(255,79,163,.6), inset 0 0 10px rgba(255,79,163,.4); padding: .35em .8em; }
+.s-paper { background: #fffdf4; color: #222; border-radius: 2px; transform: rotate(-2deg); box-shadow: 0 3px 10px rgba(0,0,0,.18); padding: .5em .9em; background-image: repeating-linear-gradient(#fffdf4 0 1.1em, #e8e2cf 1.1em calc(1.1em + 1px)); position: relative; }
+.s-paper::before { content: ""; position: absolute; top: -8px; left: 50%; width: 60px; height: 16px; margin-left: -30px; background: rgba(230, 200, 120, .7); transform: rotate(3deg); }
+.s-poster { border-radius: 4px; padding: .4em .8em; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+.s-poster.p0 { background: #ffd23f; color: #c8231b; }
+.s-poster.p1 { background: #1f4e9c; color: #fff; }
+.s-poster.p2 { background: #111; color: #ffd23f; }
+.s-poster.p3 { background: #ff6fa8; color: #fff; }
+.s-poster.p4 { background: #16904c; color: #fff; }
+.variants { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
+.variant { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-size: 26px; }
+.opt .sign { font-size: 22px !important; }
+.options.signs { grid-template-columns: 1fr 1fr; }
+.options.signs .opt { justify-content: center; padding: 14px 6px; min-height: 92px; }
+.fontrow { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 6px 0 14px; }
+.fontrow span { font-size: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; width: 50px; height: 54px; display: grid; place-items: center; }
+.mt .sign { font-size: 18px !important; }
+.options.signs .opt .n { display: none; }
